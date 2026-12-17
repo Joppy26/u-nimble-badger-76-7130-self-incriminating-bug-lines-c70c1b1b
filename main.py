@@ -1,31 +1,34 @@
 # SPDX-License-Identifier: MIT
-"""Write the competition entry line to entry.txt deterministically."""
+"""Self-Incriminating Bug Lines entry for make.fun.
+
+Writes one funny bug-report subject line, in which the reporter is
+obviously at fault, to entry.txt in the output directory.
+
+The joke: the reporter tested whether "Delete all" would ask for
+confirmation twice, and it did not. The program is deterministic:
+every run writes exactly the same UTF-8 line plus a trailing newline.
+"""
 
 import os
 from pathlib import Path
 
-ENTRY = "URGENT: Everyone got kicked from the family group chat after I made my 3-year-old admin"
+ENTRY = "All our files disappeared after I clicked 'Delete all' to check if it would ask twice"
 
 
 def output_dir() -> Path:
-    override = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if override:
-        return Path(override)
-    primary = Path("/output")
-    try:
-        primary.mkdir(parents=True, exist_ok=True)
-        probe = primary / ".write-test"
-        probe.write_text("", encoding="utf-8")
-        probe.unlink()
-        return primary
-    except OSError:
-        return Path("./output")
+    env = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env:
+        return Path(env)
+    default = Path("/output")
+    if default.is_dir() and os.access(default, os.W_OK):
+        return default
+    return Path("./output")
 
 
 def main() -> None:
-    target_dir = output_dir()
-    target_dir.mkdir(parents=True, exist_ok=True)
-    (target_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+    out = output_dir()
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
